@@ -1,6 +1,6 @@
 set(CommonLibPath "${CMAKE_SOURCE_DIR}/extern/CommonLibSSE-NG" CACHE PATH "Path to CommonLibSSE-NG")
-set(COMMONLIB_PREBUILT ON CACHE BOOL "Use prebuilt CommonLibSSE-NG" FORCE)
-set(COMMONLIB_PREBUILT_MULTICONFIG ON CACHE BOOL "Use prebuilt CommonLibSSE-NG with multi-config generators" FORCE)
+option(COMMONLIB_PREBUILT "Use prebuilt CommonLibSSE-NG" OFF)
+option(COMMONLIB_PREBUILT_MULTICONFIG "Use prebuilt CommonLibSSE-NG with multi-config generators" OFF)
 set(ENABLE_SKYRIM_SE ON CACHE BOOL "Enable Skyrim SE support" FORCE)
 set(ENABLE_SKYRIM_AE ON CACHE BOOL "Enable Skyrim AE support" FORCE)
 set(ENABLE_SKYRIM_VR ON CACHE BOOL "Enable Skyrim VR support" FORCE)
@@ -44,7 +44,7 @@ configure_file(
 )
 
 configure_file(
-	${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.rc.in
+	${CMAKE_CURRENT_SOURCE_DIR}/cmake/Version.rc.in
 	${CMAKE_CURRENT_BINARY_DIR}/cmake/version.rc
 	@ONLY
 )
@@ -63,8 +63,10 @@ target_precompile_headers(
 		include/PCH.h
 )
 
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
+if (CMAKE_GENERATOR MATCHES "Visual Studio")
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
+endif()
 
 set(Boost_USE_STATIC_LIBS ON)
 set(Boost_USE_STATIC_RUNTIME ON)
@@ -120,10 +122,13 @@ if (CMAKE_GENERATOR MATCHES "Visual Studio")
 	)
 endif()
 
+find_package(directxtk CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
+
 if (BUILD_SKYRIM)
 	add_subdirectory(${CommonLibPath} ${CommonLibName} EXCLUDE_FROM_ALL)
 else()
 	add_subdirectory(${CommonLibPath} ${CommonLibName} EXCLUDE_FROM_ALL)
 endif()
 
-find_package(spdlog CONFIG REQUIRED)
+target_link_libraries("${PROJECT_NAME}" PRIVATE spdlog::spdlog)
